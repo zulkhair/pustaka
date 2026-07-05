@@ -1,5 +1,7 @@
 # Pustaka
 
+> **Self-hosted document & book digitization — capture pages, run OCR, and transform scans into clean text, with all AI running locally on your own hardware.**
+
 Pustaka is a self-hosted, multi-user platform for **digitizing physical documents and books**.
 A mobile app captures pages, the backend stores and normalizes the images, runs **per-page OCR**,
 and applies **template-driven transforms** to turn raw scans into clean Markdown / JSON / CSV / text.
@@ -168,7 +170,7 @@ sequenceDiagram
   API->>Mail: send 6-digit code
   App->>API: POST /auth/verify-email {email,code}
   API-->>App: { accessToken, refreshToken }
-  Note over App,API: access token (15m) on every request;<br/>on 401 the app silently rotates the refresh token
+  Note over App,API: access token (15m) on every request<br/>on 401 the app silently rotates the refresh token
 ```
 
 ### Capture → OCR → Transform
@@ -231,7 +233,7 @@ make int-test    # boots the real server binary over HTTP (mocked Ollama)
 go vet ./...
 ```
 
-CI (`backend/.github/workflows/ci.yml`) runs the unit suite and the integration suite as separate jobs.
+CI (`.github/workflows/ci.yml`) runs the backend unit and integration suites, plus mobile `analyze` + `test`, as separate jobs.
 
 **Mobile** — unit + widget tests with mocked HTTP (no network, no platform channels).
 
