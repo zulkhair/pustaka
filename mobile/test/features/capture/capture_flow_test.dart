@@ -39,12 +39,39 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Capture page'));
+    await tester.tap(find.text('Capture'));
     await tester.pumpAndSettle();
     expect(find.text('Hello'), findsOneWidget);
     expect(find.byType(PageReviewTile), findsOneWidget);
 
-    await tester.tap(find.text('Capture page'));
+    await tester.tap(find.text('Capture'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PageReviewTile), findsNWidgets(2));
+  });
+
+  testWidgets('upload adds one page per picked file', (tester) async {
+    final repo = MockCaptureRepository();
+    final cap = MockImageCapture();
+    when(() => cap.pickFromGallery()).thenAnswer((_) async => [
+          XFile.fromData(Uint8List.fromList([1, 2, 3]), name: 'a.jpg'),
+          XFile.fromData(Uint8List.fromList([4, 5, 6]), name: 'b.jpg'),
+        ]);
+    var n = 0;
+    when(() => repo.uploadPage(any(), any())).thenAnswer((_) async =>
+        PageUploadResult(pageNumber: ++n, ocrText: 'page $n'));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          captureRepositoryProvider.overrideWithValue(repo),
+          imageCaptureProvider.overrideWithValue(cap),
+          imageCompressorProvider.overrideWithValue(PureDartImageCompressor()),
+        ],
+        child: const MaterialApp(home: CaptureScreen(docId: 'd1')),
+      ),
+    );
+
+    await tester.tap(find.text('Upload'));
     await tester.pumpAndSettle();
     expect(find.byType(PageReviewTile), findsNWidgets(2));
   });

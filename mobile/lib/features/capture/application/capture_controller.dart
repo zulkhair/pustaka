@@ -53,10 +53,31 @@ class CaptureController extends FamilyNotifier<CaptureState, String> {
     state = state.copyWith(capturing: true);
     final raw = await xfile.readAsBytes();
     final bytes = await ref.read(imageCompressorProvider).compress(raw);
+    state = state.copyWith(capturing: false);
+    await _addAndUpload(bytes);
+  }
 
+  /// Import one or more images from the gallery/files, each becoming a page.
+  /// Pages are uploaded in pick order so their numbering stays sequential.
+  Future<void> pickAndUpload() async {
+    final files = await ref.read(imageCaptureProvider).pickFromGallery();
+    if (files.isEmpty) return;
+    state = state.copyWith(capturing: true);
+    final compressor = ref.read(imageCompressorProvider);
+    final batch = <Uint8List>[];
+    for (final f in files) {
+      batch.add(await compressor.compress(await f.readAsBytes()));
+    }
+    state = state.copyWith(capturing: false);
+    for (final bytes in batch) {
+      await _addAndUpload(bytes);
+    }
+  }
+
+  /// Append a page in the uploading state, then upload it.
+  Future<void> _addAndUpload(Uint8List bytes) async {
     final index = state.pages.length;
     state = state.copyWith(
-      capturing: false,
       pages: [
         ...state.pages,
         CapturedPage(

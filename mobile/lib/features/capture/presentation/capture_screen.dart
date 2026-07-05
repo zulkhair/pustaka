@@ -41,9 +41,20 @@ class CaptureScreen extends ConsumerWidget {
     final state = ref.watch(captureControllerProvider(docId));
     final notifier = ref.read(captureControllerProvider(docId).notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Capture')),
+      appBar: AppBar(
+        title: const Text('Add pages'),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await ref.read(libraryControllerProvider.notifier).refresh();
+              if (context.mounted) context.go('/');
+            },
+            child: const Text('Done'),
+          ),
+        ],
+      ),
       body: state.pages.isEmpty
-          ? const Center(child: Text('Capture your first page'))
+          ? const Center(child: Text('Capture or upload your first page'))
           : ListView.builder(
               padding: const EdgeInsets.all(12),
               itemCount: state.pages.length,
@@ -62,16 +73,16 @@ class CaptureScreen extends ConsumerWidget {
                 child: FilledButton.icon(
                   onPressed: state.capturing ? null : notifier.capturePage,
                   icon: const Icon(Icons.camera_alt),
-                  label: const Text('Capture page'),
+                  label: const Text('Capture'),
                 ),
               ),
               const SizedBox(width: 12),
-              OutlinedButton(
-                onPressed: () async {
-                  await ref.read(libraryControllerProvider.notifier).refresh();
-                  if (context.mounted) context.go('/');
-                },
-                child: const Text('Finish'),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: state.capturing ? null : notifier.pickAndUpload,
+                  icon: const Icon(Icons.upload_file),
+                  label: const Text('Upload'),
+                ),
               ),
             ],
           ),

@@ -44,6 +44,40 @@ void main() {
     expect(pages.first.status, CaptureStatus.done);
   });
 
+  test('pickAndUpload appends one done page per picked file, in order',
+      () async {
+    final repo = MockCaptureRepository();
+    final cap = MockImageCapture();
+    when(() => cap.pickFromGallery()).thenAnswer((_) async => [
+          XFile.fromData(Uint8List.fromList([1]), name: 'a.jpg'),
+          XFile.fromData(Uint8List.fromList([2]), name: 'b.jpg'),
+          XFile.fromData(Uint8List.fromList([3]), name: 'c.jpg'),
+        ]);
+    var n = 0;
+    when(() => repo.uploadPage(any(), any())).thenAnswer(
+        (_) async => PageUploadResult(pageNumber: ++n, ocrText: 'p$n'));
+
+    final c = _container(repo, cap);
+    await c.read(captureControllerProvider('d1').notifier).pickAndUpload();
+
+    final pages = c.read(captureControllerProvider('d1')).pages;
+    expect(pages, hasLength(3));
+    expect(pages.map((p) => p.status), everyElement(CaptureStatus.done));
+    expect(pages.map((p) => p.pageNumber), [1, 2, 3]);
+  });
+
+  test('pickAndUpload does nothing when the picker is cancelled', () async {
+    final repo = MockCaptureRepository();
+    final cap = MockImageCapture();
+    when(() => cap.pickFromGallery()).thenAnswer((_) async => <XFile>[]);
+
+    final c = _container(repo, cap);
+    await c.read(captureControllerProvider('d1').notifier).pickAndUpload();
+
+    expect(c.read(captureControllerProvider('d1')).pages, isEmpty);
+    verifyNever(() => repo.uploadPage(any(), any()));
+  });
+
   test('upload failure marks page failed; retry succeeds', () async {
     final repo = MockCaptureRepository();
     final cap = MockImageCapture();
