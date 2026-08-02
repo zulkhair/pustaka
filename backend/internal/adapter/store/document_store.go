@@ -134,6 +134,14 @@ func (s *Store) SoftDeleteDocument(ctx context.Context, id string) error {
 	return mapErr(s.q.SoftDeleteDocument(ctx, id))
 }
 
+func (s *Store) NextPageNumber(ctx context.Context, documentID string) (int, error) {
+	n, err := s.q.NextPageNumber(ctx, documentID)
+	if err != nil {
+		return 0, mapErr(err)
+	}
+	return int(n), nil
+}
+
 func (s *Store) CreatePage(ctx context.Context, p domain.CreatePageParams) (domain.Page, error) {
 	r, err := s.q.CreatePage(ctx, sqlc.CreatePageParams{
 		ID: p.ID, DocumentID: p.DocumentID, PageNumber: int32(p.PageNumber),

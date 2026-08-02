@@ -123,6 +123,19 @@ func (q *Queries) ListPagesByDocument(ctx context.Context, documentID string) ([
 	return items, nil
 }
 
+const nextPageNumber = `-- name: NextPageNumber :one
+SELECT COALESCE(MAX(page_number), 0) + 1 FROM page WHERE document_id = $1
+`
+
+// Derived from the pages themselves so a drifted document.page_count cannot
+// produce a colliding page_number.
+func (q *Queries) NextPageNumber(ctx context.Context, documentID string) (int32, error) {
+	row := q.db.QueryRow(ctx, nextPageNumber, documentID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const setPageStatus = `-- name: SetPageStatus :exec
 UPDATE page SET status = $2 WHERE id = $1
 `

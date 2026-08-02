@@ -1,2 +1,5 @@
 go = "1.26.0"
 sqlc = "1.31.1"
+
+[plugins]
+sqlc = "https://raw.githubusercontent.com/jamesukiyo/proto-plugins/master/sqlc.toml"

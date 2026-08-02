@@ -47,6 +47,7 @@ type Store interface {
 	SetDocumentThumbPage(ctx context.Context, id string, page int) (Document, error)
 	SoftDeleteDocument(ctx context.Context, id string) error
 
+	NextPageNumber(ctx context.Context, documentID string) (int, error)
 	CreatePage(ctx context.Context, p CreatePageParams) (Page, error)
 	GetPageByNumber(ctx context.Context, documentID string, pageNumber int) (Page, error)
 	ListPagesByDocument(ctx context.Context, documentID string) ([]Page, error)

@@ -25,7 +25,12 @@ func (s *Service) AddPage(ctx context.Context, userID, docID string, imageBytes 
 		return AddPageResult{}, err
 	}
 
-	pageNumber := doc.PageCount + 1
+	// Derived from the stored pages, not doc.PageCount: a page left behind by
+	// a failed OCR must not be able to collide with the next upload.
+	pageNumber, err := s.store.NextPageNumber(ctx, doc.ID)
+	if err != nil {
+		return AddPageResult{}, err
+	}
 
 	create := domain.CreatePageParams{
 		ID:         uuid.NewString(),
@@ -52,6 +57,13 @@ func (s *Service) AddPage(ctx context.Context, userID, docID string, imageBytes 
 		return AddPageResult{}, err
 	}
 
+	// Count the page as soon as its row exists. OCR may still fail, and the
+	// page is kept either way so it can be re-OCR'd; leaving it uncounted
+	// would drift page_count away from the rows.
+	if _, err := s.store.IncrementDocumentPageCount(ctx, doc.ID); err != nil {
+		return AddPageResult{}, err
+	}
+
 	ocr, err := ocrRunner.Run(ctx, page, imageBytes)
 	if err != nil {
 		_ = s.store.SetPageStatus(ctx, page.ID, domain.StatusFailed)
@@ -62,10 +74,6 @@ func (s *Service) AddPage(ctx context.Context, userID, docID string, imageBytes 
 		return AddPageResult{}, err
 	}
 	page.Status = domain.StatusDone
-
-	if _, err := s.store.IncrementDocumentPageCount(ctx, doc.ID); err != nil {
-		return AddPageResult{}, err
-	}
 
 	return AddPageResult{Page: page, OCRText: ocr.Text}, nil
 }
